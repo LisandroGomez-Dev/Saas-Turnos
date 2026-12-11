@@ -11,6 +11,7 @@ import { ConfirmacionTurnoView } from './components/public/ConfirmacionTurnoView
 import { ConflictToast } from './components/ui/ConflictToast';
 import { PinLockModal } from './components/admin/PinLockModal';
 import { InstallPwaBanner } from './components/ui/InstallPwaBanner';
+import { LandingView } from './components/landing/LandingView';
 import {
   Calendar,
   Layers,
@@ -19,9 +20,8 @@ import {
   DollarSign,
   RefreshCw,
   Smartphone,
-  LayoutDashboard,
   Lock,
-  LogOut,
+  ArrowLeft,
 } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -33,14 +33,19 @@ export const App: React.FC = () => {
   });
   const [showPinModal, setShowPinModal] = useState<boolean>(false);
 
-  const [modoVista, setModoVista] = useState<'admin' | 'publico'>(() => {
+  const [modoVista, setModoVista] = useState<'landing' | 'admin' | 'publico'>(() => {
     const params = new URLSearchParams(window.location.search);
     const path = window.location.pathname;
     const viewParam = params.get('view');
 
-    // 1. REGLA FUNDAMENTAL: Si la URL pide explícitamente modo público o viene con servicio/paso,
+    // 1. REGLA FUNDAMENTAL: Si la URL pide explícitamente modo público, /reservar o viene con servicio/paso,
     // SIEMPRE mostrar al paciente el portal de turnos (jamás redirigir al panel de administración).
-    if (viewParam === 'publico' || params.has('servicio') || params.has('paso')) {
+    if (
+      viewParam === 'publico' ||
+      path.startsWith('/reservar') ||
+      params.has('servicio') ||
+      params.has('paso')
+    ) {
       return 'publico';
     }
 
@@ -57,7 +62,7 @@ export const App: React.FC = () => {
     if (quiereAdmin && authed) {
       return 'admin';
     }
-    return 'publico';
+    return 'landing';
   });
 
   // Si intentó ingresar directamente a /admin sin estar autenticada, abrir modal de PIN
@@ -285,6 +290,33 @@ export const App: React.FC = () => {
     fetchData();
   }, [fetchData]);
 
+  const handleAbrirTurneroPublico = () => {
+    setModoVista('publico');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleVolverLanding = () => {
+    setModoVista('landing');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (modoVista === 'landing') {
+    return (
+      <>
+        <LandingView
+          onOpenPublicDemo={handleAbrirTurneroPublico}
+          onOpenAdminDemo={handleSolicitarAccesoAdmin}
+        />
+        <PinLockModal
+          isOpen={showPinModal}
+          pinCorrecto={adminPin}
+          onSuccess={handlePinExitoso}
+          onClose={() => setShowPinModal(false)}
+        />
+      </>
+    );
+  }
+
   return (
     // Fondo de alto contraste: slate-100 nítido para que las tarjetas blancas resalten con profundidad
     <div className="min-h-screen bg-slate-100 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 flex flex-col pb-24 sm:pb-8">
@@ -321,6 +353,16 @@ export const App: React.FC = () => {
 
           {/* Acciones del Header */}
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleVolverLanding}
+              className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300 transition-colors border border-slate-300/80 dark:border-zinc-700 cursor-pointer"
+              title="Volver a la presentación del proyecto"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Inicio</span>
+            </button>
+
             {modoVista === 'admin' ? (
               <>
                 <button
